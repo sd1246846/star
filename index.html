@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StarLibrary | Documentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #000;
+            --card-bg: rgba(15, 15, 15, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background: var(--bg-main);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; 
+            margin: 0;
+            user-select: none;
+        }
+
+        /* Verification Shield */
+        #verification-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: rgba(0, 0, 0, 0.98);
+            backdrop-filter: blur(30px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.8s ease;
+        }
+
+        .verify-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 3rem;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        #slider-track {
+            position: relative;
+            width: 100%;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+            margin-top: 2rem;
+            overflow: hidden;
+        }
+
+        #slider-handle {
+            position: absolute;
+            left: 5px;
+            top: 5px;
+            bottom: 5px;
+            width: 50px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        /* Music Panel */
+        .music-panel {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 100;
+            background: rgba(15, 15, 15, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 20px;
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mute-toggle {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .vol-label {
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: rgba(255,255,255,0.4);
+            font-weight: 700;
+            margin-bottom: -4px;
+        }
+
+        #vol-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        #vol-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* Content Transition */
+        #main-content { opacity: 0; filter: blur(20px); transition: all 1.2s ease; }
+        body.verified #main-content { opacity: 1; filter: blur(0); }
+        body.verified { overflow-y: auto; user-select: text; }
+
+        /* Code Blocks */
+        .code-container { background: var(--card-bg); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); position: relative; margin-bottom: 2.5rem; }
+        .code-block { font-family: 'JetBrains Mono', monospace; padding: 2.5rem 1.75rem 1.75rem 1.75rem; font-size: 0.85rem; line-height: 1.7; color: #d4d4d4; overflow-x: auto; white-space: pre; }
+        .copy-btn { position: absolute; top: 12px; right: 12px; background: rgba(255, 255, 255, 0.05); color: #888; padding: 4px 10px; border-radius: 5px; cursor: pointer; font-size: 10px; border: 1px solid rgba(255, 255, 255, 0.1); z-index: 20; }
+        .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #666; margin-bottom: 0.75rem; display: block; font-weight: 600; }
+        
+        #snow-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        
+        /* Syntax */
+        .t-kw { color: #569cd6; } .t-st { color: #ce9178; } .t-cm { color: #6a9955; } .t-fn { color: #dcdcaa; } .t-nb { color: #b5cea8; }
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div id="verification-overlay">
+        <div class="verify-card">
+            <h1 class="text-4xl font-bold mb-2 italic tracking-tighter">StarLibrary</h1>
+            <p class="text-gray-500 text-[10px] uppercase tracking-[0.4em] mb-8">Access Verification</p>
+            <div id="slider-track">
+                <div id="slider-handle">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="skyfall.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="music-panel">
+        <button class="mute-toggle" onclick="toggleMusic()">
+            <div id="mute-icon" class="w-2 h-2 bg-white rounded-full shadow-[0_0_8px_#fff]"></div>
+            <span id="mute-text">Music: ON</span>
+        </button>
+        <div class="px-2 flex flex-col gap-2">
+            <span class="vol-label">Volume Control</span>
+            <input type="range" id="vol-slider" min="0" max="1" step="0.01" value="0.5" oninput="updateVol(this.value)">
+        </div>
+    </div>
+
+    <div id="main-content" class="max-w-3xl mx-auto px-6 py-24 relative z-10">
+        <header class="text-center mb-20">
+            <h1 class="text-7xl font-bold tracking-tighter italic">StarLibrary</h1>
+        </header>
+
+        <section>
+            <span class="section-label">01. Initialization</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c1', this)">Copy</button>
+                <div class="code-block" id="c1"><span class="t-kw">local</span> StarLib = <span class="t-fn">loadstring</span>(<span class="t-fn">game</span>:<span class="t-fn">HttpGet</span>(<span class="t-st">"https://raw.githubusercontent.com/sd1246846/Starlibrary/refs/heads/main/Starlibrary"</span>))()
+<span class="t-kw">local</span> Window = StarLib:<span class="t-fn">CreateWindow</span>(<span class="t-st">"StarLibrary"</span>, <span class="t-st">"REOPEN UI"</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">02. Global Commands</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c2', this)">Copy</button>
+                <div class="code-block" id="c2"><span class="t-cm">-- StarLib:SetVisibility(false) -- Hides the UI</span>
+<span class="t-cm">-- StarLib:Destroy()           -- Deletes the UI</span>
+<span class="t-fn">print</span>(StarLib:<span class="t-fn">IsVisible</span>())   <span class="t-cm">-- Returns true/false</span></div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">03. Tabs</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c3', this)">Copy</button>
+                <div class="code-block" id="c3"><span class="t-kw">local</span> MainTab = Window:<span class="t-fn">CreateTab</span>(<span class="t-st">"Main Features"</span>)
+<span class="t-kw">local</span> SettingsTab = Window:<span class="t-fn">CreateTab</span>(<span class="t-st">"Settings"</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">04. Notification</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c4', this)">Copy</button>
+                <div class="code-block" id="c4">StarLib:<span class="t-fn">Notify</span>({
+    Title = <span class="t-st">"Welcome!"</span>,
+    Content = <span class="t-st">"StarLibrary has loaded successfully."</span>,
+    Duration = <span class="t-nb">5</span>,
+    Image = <span class="t-nb">4483362458</span>
+})</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">05. Label</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c5', this)">Copy</button>
+                <div class="code-block" id="c5">MainTab:<span class="t-fn">AddLabel</span>(<span class="t-st">"label test"</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">06. Button</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c6', this)">Copy</button>
+                <div class="code-block" id="c6">MainTab:<span class="t-fn">AddButton</span>(<span class="t-st">"button test"</span>, <span class="t-kw">function</span>()
+    <span class="t-fn">print</span>(<span class="t-st">"Hello from StarLibrary!"</span>)
+    StarLib:<span class="t-fn">Notify</span>({
+        Title = <span class="t-st">"Button Pressed"</span>,
+        Content = <span class="t-st">"You clicked the button."</span>,
+        Duration = <span class="t-nb">3</span>
+    })
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">07. Toggle</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c7', this)">Copy</button>
+                <div class="code-block" id="c7">MainTab:<span class="t-fn">AddToggle</span>(<span class="t-st">"toggle test"</span>, <span class="t-kw">function</span>(state)
+    <span class="t-fn">print</span>(<span class="t-st">"toggle is now: "</span> .. <span class="t-fn">tostring</span>(state))
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">08. Slider</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c8', this)">Copy</button>
+                <div class="code-block" id="c8">MainTab:<span class="t-fn">AddSlider</span>(<span class="t-st">"slidertest"</span>, <span class="t-nb">16</span>, <span class="t-nb">200</span>, <span class="t-nb">16</span>, <span class="t-kw">function</span>(value)
+    <span class="t-fn">print</span>(value)
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">09. Dropdown</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c9', this)">Copy</button>
+                <div class="code-block" id="c9">MainTab:<span class="t-fn">AddDropdown</span>(<span class="t-st">"dropdowntest"</span>, {<span class="t-st">"dropdowntest1"</span>, <span class="t-st">"dropdowntest2"</span>, <span class="t-st">"dropdowntest3"</span>, <span class="t-st">"dropdowntest4"</span>,<span class="t-st">"dropdowntest5"</span>, <span class="t-st">"dropdowntest6"</span>, <span class="t-st">"dropdowntest7"</span>, <span class="t-st">"dropdowntest8"</span>, <span class="t-st">"dropdowntest9"</span>, <span class="t-st">"dropdowntest10"</span>}, <span class="t-kw">function</span>(selected)
+    <span class="t-fn">print</span>(<span class="t-st">"User selected:"</span> .. selected)
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">10. Keybind</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c10', this)">Copy</button>
+                <div class="code-block" id="c10">MainTab:<span class="t-fn">AddKeybind</span>(<span class="t-st">"keybind test"</span>, Enum.KeyCode.LeftControl, <span class="t-kw">function</span>()
+    <span class="t-kw">local</span> CurrentState = StarLib:<span class="t-fn">IsVisible</span>()
+    StarLib:<span class="t-fn">SetVisibility</span>(<span class="t-kw">not</span> CurrentState)
+    StarLib:<span class="t-fn">Notify</span>({
+        Title = <span class="t-st">"UI Toggled"</span>,
+        Content = <span class="t-st">"The menu is now "</span> .. (<span class="t-kw">not</span> CurrentState <span class="t-kw">and</span> <span class="t-st">"Visible"</span> <span class="t-kw">or</span> <span class="t-st">"Hidden"</span>),
+        Duration = <span class="t-nb">2</span>
+    })
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">11. Settings Controls</span>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode('c11', this)">Copy</button>
+                <div class="code-block" id="c11">SettingsTab:<span class="t-fn">AddButton</span>(<span class="t-st">"Hide UI for 3 Seconds"</span>, <span class="t-kw">function</span>()
+    StarLib:<span class="t-fn">SetVisibility</span>(<span class="t-kw">false</span>)
+    <span class="t-function">task.wait</span>(<span class="t-nb">3</span>)
+    StarLib:<span class="t-fn">SetVisibility</span>(<span class="t-kw">true</span>)
+<span class="t-kw">end</span>)
+
+SettingsTab:<span class="t-fn">AddButton</span>(<span class="t-st">"Self Destruct UI"</span>, <span class="t-kw">function</span>()
+    StarLib:<span class="t-fn">Destroy</span>()
+<span class="t-kw">end</span>)</div>
+            </div>
+        </section>
+
+        <section>
+            <span class="section-label">Special Return</span>
+            <div class="code-container" style="border: 1px solid rgba(255,255,255,0.2)">
+                <button class="copy-btn" onclick="copyCode('creturn', this)">Copy</button>
+                <div class="code-block" id="creturn"><span class="t-kw">return</span> StarLib</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const audio = document.getElementById('bg-music');
+        const handle = document.getElementById('slider-handle');
+        const track = document.getElementById('slider-track');
+        let isDragging = false;
+
+        function verifyUser() {
+            document.getElementById('verification-overlay').style.opacity = '0';
+            document.getElementById('verification-overlay').style.pointerEvents = 'none';
+            document.body.classList.add('verified');
+            audio.play();
+        }
+
+        const startDrag = () => isDragging = true;
+        const endDrag = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            handle.style.left = '5px';
+        };
+
+        const moveDrag = (clientX) => {
+            if (!isDragging) return;
+            const rect = track.getBoundingClientRect();
+            let x = clientX - rect.left - 25;
+            const maxX = rect.width - handle.offsetWidth - 5;
+            if (x < 5) x = 5;
+            if (x >= maxX) { x = maxX; verifyUser(); isDragging = false; }
+            handle.style.left = x + 'px';
+        };
+
+        handle.onmousedown = startDrag;
+        window.onmouseup = endDrag;
+        window.onmousemove = (e) => moveDrag(e.clientX);
+        handle.ontouchstart = startDrag;
+        window.ontouchend = endDrag;
+        window.ontouchmove = (e) => moveDrag(e.touches[0].clientX);
+
+        function toggleMusic() {
+            if (audio.paused) { audio.play(); document.getElementById('mute-text').innerText = "Music: ON"; } 
+            else { audio.pause(); document.getElementById('mute-text').innerText = "Music: OFF"; }
+        }
+
+        function updateVol(val) { audio.volume = val; }
+
+        function copyCode(id, btn) {
+            navigator.clipboard.writeText(document.getElementById(id).innerText.trim());
+            btn.innerText = "COPIED";
+            setTimeout(() => btn.innerText = "COPY", 2000);
+        }
+
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, f = [];
+        function init() {
+            w = window.innerWidth; h = window.innerHeight;
+            canvas.width = w; canvas.height = h;
+            f = Array.from({length: 100}, () => ({x: Math.random()*w, y: Math.random()*h, r: Math.random()*1.2, s: Math.random()*1+0.5}));
+        }
+        function draw() {
+            ctx.clearRect(0,0,w,h); ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath();
+            f.forEach(p => { ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); p.y+=p.s; if(p.y>h) p.y=-5; });
+            ctx.fill(); requestAnimationFrame(draw);
+        }
+        window.onresize = init; init(); draw();
+    </script>
+</body>
+</html>
